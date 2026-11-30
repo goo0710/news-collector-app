@@ -12,6 +12,10 @@ const secondaryButton =
 
 export function ArticleCard({ article }: { article: DashboardArticle }) {
   const date = article.publishedAt ?? article.createdAt;
+  // 아직 Claude가 번역하지 않은 기사는 원문 제목과 RSS 소개글을 보여준다.
+  const translated = article.titleKo !== null;
+  const title = article.titleKo ?? article.originalTitle;
+  const summary = article.summaryKo ?? article.originalSummary;
 
   return (
     <article className="flex flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900">
@@ -28,21 +32,29 @@ export function ArticleCard({ article }: { article: DashboardArticle }) {
         <span className="truncate text-sm text-zinc-500">{article.source}</span>
       </div>
 
-      <h2 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug">
+      <h2
+        lang={translated ? undefined : "en"}
+        className="mt-3 line-clamp-2 text-lg font-semibold leading-snug"
+      >
         <a
           href={article.originalUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:hover:text-indigo-400"
         >
-          {article.titleKo}
-          <span className="sr-only"> (새 창)</span>
+          {title}
+          <span lang="ko" className="sr-only"> (새 창)</span>
         </a>
       </h2>
 
-      <p className="mt-2 line-clamp-4 text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400">
-        {article.summaryKo}
-      </p>
+      {summary && (
+        <p
+          lang={article.summaryKo === null ? "en" : undefined}
+          className="mt-2 line-clamp-4 text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400"
+        >
+          {summary}
+        </p>
+      )}
 
       <div className="mt-auto pt-4">
         <div className="flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">

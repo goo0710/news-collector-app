@@ -8,6 +8,13 @@
       "when": 1795177743124,
       "tag": "0000_blue_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796039593565,
+      "tag": "0001_numerous_santa_claus",
+      "breakpoints": true
     }
   ]
 }

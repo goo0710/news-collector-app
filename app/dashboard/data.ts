@@ -1,6 +1,6 @@
 import "server-only";
 
-import { asc, eq, isNull, sql } from "drizzle-orm";
+import { asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { articles, categories } from "@/db/schema";
 
@@ -20,9 +20,21 @@ export async function getCategories() {
     .orderBy(asc(categories.name));
 }
 
-export type DashboardArticle = Awaited<ReturnType<typeof getArticles>>[number];
+export const PAGE_SIZE = 9;
 
-export async function getArticles(filter: CategoryFilter) {
+// 1 이상의 정수가 아니면 1페이지로 본다.
+export function parsePage(value: unknown): number {
+  if (typeof value === "string" && /^\d+$/.test(value)) {
+    return Math.max(1, Number(value));
+  }
+  return 1;
+}
+
+export type DashboardArticle = Awaited<
+  ReturnType<typeof getArticles>
+>["items"][number];
+
+export async function getArticles(filter: CategoryFilter, page: number) {
   const where =
     filter === "all"
       ? undefined
@@ -30,11 +42,13 @@ export async function getArticles(filter: CategoryFilter) {
         ? isNull(articles.categoryId)
         : eq(articles.categoryId, filter);
 
-  return db
+  const itemsQuery = db
     .select({
       id: articles.id,
       source: articles.source,
       originalUrl: articles.originalUrl,
+      originalTitle: articles.originalTitle,
+      originalSummary: articles.originalSummary,
       titleKo: articles.titleKo,
       summaryKo: articles.summaryKo,
       publishedAt: articles.publishedAt,
@@ -45,9 +59,18 @@ export async function getArticles(filter: CategoryFilter) {
     .from(articles)
     .leftJoin(categories, eq(articles.categoryId, categories.id))
     .where(where)
-    // 최신순. 발행 날짜가 없는 기사는 뒤로 보낸다.
+    // 최신순. 발행 날짜가 없는 기사는 뒤로 보낸다. id로 순서를 고정해 페이지 사이에 겹치지 않게 한다.
     .orderBy(
       sql`${articles.publishedAt} desc nulls last`,
       sql`${articles.createdAt} desc`,
-    );
+      desc(articles.id),
+    )
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
+
+  const [items, total] = await Promise.all([
+    itemsQuery,
+    db.$count(articles, where),
+  ]);
+  return { items, total };
 }

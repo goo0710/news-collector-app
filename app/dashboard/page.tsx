@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AddCategoryButton } from "./add-category-button";
 import { ArticleCard } from "./article-card";
+import { FetchNewsButton, FetchNewsProvider, FetchNewsStatus } from "./fetch-news";
 import {
   getArticles,
   getCategories,
+  PAGE_SIZE,
   parseCategoryFilter,
+  parsePage,
   type CategoryFilter,
 } from "./data";
 
@@ -30,50 +34,174 @@ async function DashboardContent({
 }: {
   searchParams: PageProps<"/dashboard">["searchParams"];
 }) {
-  const filter = parseCategoryFilter((await searchParams).category);
-  const [categoryList, articleList] = await Promise.all([
+  const params = await searchParams;
+  const filter = parseCategoryFilter(params.category);
+  const page = parsePage(params.page);
+  const [categoryList, { items: articleList, total }] = await Promise.all([
     getCategories(),
-    getArticles(filter),
+    getArticles(filter, page),
   ]);
 
+  // 없는 페이지를 요청하면 마지막 페이지로 보낸다.
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (page > totalPages) {
+    redirect(dashboardHref(filter, totalPages));
+  }
+
   return (
-    <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">오늘의 영화 뉴스</h1>
-          <p className="mt-1 text-sm text-zinc-500">기사 {articleList.length}개</p>
+    <FetchNewsProvider>
+      <div>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">오늘의 영화 뉴스</h1>
+            <p className="mt-1 text-sm text-zinc-500">기사 {total}개</p>
+          </div>
+          <FetchNewsButton />
         </div>
+        <FetchNewsStatus />
       </div>
 
       <nav aria-label="카테고리" className="flex flex-wrap items-center gap-2">
-        <CategoryChip href="/dashboard" active={filter === "all"}>
+        <CategoryChip href={dashboardHref("all")} active={filter === "all"}>
           전체
         </CategoryChip>
         {categoryList.map((category) => (
           <CategoryChip
             key={category.id}
-            href={`/dashboard?category=${category.id}`}
+            href={dashboardHref(category.id)}
             active={filter === category.id}
           >
             {category.name}
           </CategoryChip>
         ))}
-        <CategoryChip href="/dashboard?category=none" active={filter === "none"}>
+        <CategoryChip href={dashboardHref("none")} active={filter === "none"}>
           미분류
         </CategoryChip>
         <AddCategoryButton />
       </nav>
 
       {articleList.length > 0 ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {articleList.map((article) => (
-            <ArticleCard key={article.id} article={article} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {articleList.map((article) => (
+              <ArticleCard key={article.id} article={article} />
+            ))}
+          </div>
+          <Pagination filter={filter} page={page} totalPages={totalPages} />
+        </>
       ) : (
         <EmptyState filter={filter} />
       )}
-    </>
+    </FetchNewsProvider>
+  );
+}
+
+// 카테고리 필터와 페이지를 담은 대시보드 주소. 1페이지는 page를 생략한다.
+function dashboardHref(filter: CategoryFilter, page = 1) {
+  const params = new URLSearchParams();
+  if (filter !== "all") params.set("category", String(filter));
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/dashboard?${query}` : "/dashboard";
+}
+
+// 페이지 이동에 보여줄 번호 목록.
+// 첫·마지막 페이지와 현재 페이지 앞뒤 2개를 보여주고, 번호가 이어지지 않는 곳에만 '…'를 넣는다.
+// 예: 총 100페이지 중 50페이지 → 1 … 48 49 50 51 52 … 100
+function pageItems(page: number, totalPages: number): (number | "gap")[] {
+  const pages = new Set([1, totalPages]);
+  for (let n = page - 2; n <= page + 2; n++) {
+    if (n >= 1 && n <= totalPages) pages.add(n);
+  }
+
+  const sorted = [...pages].sort((a, b) => a - b);
+  const items: (number | "gap")[] = [];
+  sorted.forEach((n, i) => {
+    if (i > 0 && n - sorted[i - 1] > 1) items.push("gap");
+    items.push(n);
+  });
+  return items;
+}
+
+const pageItemClass =
+  "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
+const pageItemIdle =
+  "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800";
+const pageItemCurrent = "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900";
+const pageItemDisabled = "cursor-default text-zinc-300 dark:text-zinc-700";
+
+// 처음·이전·다음·끝 버튼. 이동할 수 없으면 링크 대신 비활성 표시만 한다.
+function PageStepLink({
+  href,
+  disabled,
+  children,
+}: {
+  href: string;
+  disabled: boolean;
+  children: React.ReactNode;
+}) {
+  if (disabled) {
+    return (
+      <span aria-disabled="true" className={`${pageItemClass} ${pageItemDisabled}`}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link href={href} className={`${pageItemClass} ${pageItemIdle}`}>
+      {children}
+    </Link>
+  );
+}
+
+function Pagination({
+  filter,
+  page,
+  totalPages,
+}: {
+  filter: CategoryFilter;
+  page: number;
+  totalPages: number;
+}) {
+  if (totalPages <= 1) return null;
+
+  const isFirst = page === 1;
+  const isLast = page === totalPages;
+
+  return (
+    <nav aria-label="페이지" className="flex flex-wrap items-center justify-center gap-1">
+      <PageStepLink href={dashboardHref(filter, 1)} disabled={isFirst}>
+        <span aria-hidden="true">«</span> 처음
+      </PageStepLink>
+      <PageStepLink href={dashboardHref(filter, page - 1)} disabled={isFirst}>
+        <span aria-hidden="true">‹</span> 이전
+      </PageStepLink>
+
+      {pageItems(page, totalPages).map((n, i) =>
+        n === "gap" ? (
+          <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-sm text-zinc-400">
+            …
+          </span>
+        ) : (
+          <Link
+            key={n}
+            href={dashboardHref(filter, n)}
+            aria-current={n === page ? "page" : undefined}
+            aria-label={`${n}페이지`}
+            className={`${pageItemClass} ${n === page ? pageItemCurrent : pageItemIdle}`}
+          >
+            {n}
+          </Link>
+        ),
+      )}
+
+      <PageStepLink href={dashboardHref(filter, page + 1)} disabled={isLast}>
+        다음 <span aria-hidden="true">›</span>
+      </PageStepLink>
+      <PageStepLink href={dashboardHref(filter, totalPages)} disabled={isLast}>
+        끝 <span aria-hidden="true">»</span>
+      </PageStepLink>
+    </nav>
   );
 }
 
@@ -107,6 +235,11 @@ function EmptyState({ filter }: { filter: CategoryFilter }) {
           ? "아직 가져온 뉴스가 없어요"
           : "이 카테고리에 해당하는 뉴스가 없어요"}
       </p>
+      {filter === "all" && (
+        <div className="mt-4 flex justify-center">
+          <FetchNewsButton />
+        </div>
+      )}
     </div>
   );
 }

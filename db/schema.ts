@@ -25,9 +25,12 @@ export const articles = pgTable(
     originalTitle: text("original_title").notNull(),
     // 중복 수집 방지 기준
     originalUrl: text("original_url").notNull().unique(),
+    // RSS 소개글 (HTML 제거). Claude가 요약할 때 참고한다.
+    originalSummary: text("original_summary"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
-    titleKo: text("title_ko").notNull(),
-    summaryKo: text("summary_ko").notNull(),
+    // null이면 아직 Claude가 번역·요약하지 않은 기사
+    titleKo: text("title_ko"),
+    summaryKo: text("summary_ko"),
     // null이면 '미분류'. 카테고리를 삭제하면 null로 바뀐다.
     categoryId: integer("category_id").references(() => categories.id, {
       onDelete: "set null",
