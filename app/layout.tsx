@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ClerkProvider, Show, UserButton } from "@clerk/nextjs";
 import { koKR } from "@clerk/localizations";
@@ -31,9 +32,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* 서버 Show는 요청의 인증 정보를 읽으므로 Suspense 안에 둔다 (cacheComponents). */}
           <Suspense fallback={null}>
             <Show when="signed-in">
-              <header className="flex items-center justify-between border-b border-black/[.08] px-6 py-3 dark:border-white/[.145]">
-                <span className="font-semibold">해외 영화 뉴스</span>
-                <UserButton />
+              <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/80">
+                <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+                  <Link href="/dashboard" className="font-semibold">
+                    해외 영화 뉴스
+                  </Link>
+                  <UserButton />
+                </div>
               </header>
             </Show>
           </Suspense>
