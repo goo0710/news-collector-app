@@ -8,6 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A web app for overseas film news. It fetches RSS feeds from IndieWire, Little White Lies and Letterboxd Journal when the user asks. Claude translates each title into Korean, writes a 3–4 line Korean summary and assigns a category. The results show as cards, and each card can be saved to Notion. `PRD.md` is the source of truth for requirements, the data model, routes and completion criteria. Read it before implementing features. The UI language is Korean.
 
+`ui.md` is the UI guide: screen layouts, Tailwind class conventions for colors, type and spacing, and the specs for the components and empty, loading and error states. Follow it when building or changing any screen.
+
 Current state: only the `create-next-app` scaffold exists (`app/layout.tsx`, `app/page.tsx`). No app code has been written yet.
 
 ## Commands
