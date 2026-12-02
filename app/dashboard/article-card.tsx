@@ -1,4 +1,5 @@
 import type { DashboardArticle } from "./data";
+import { SaveNewsButton } from "./save-news-button";
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", {
   year: "numeric",
@@ -6,9 +7,6 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", {
   day: "numeric",
   timeZone: "Asia/Seoul",
 });
-
-const secondaryButton =
-  "inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800";
 
 export function ArticleCard({ article }: { article: DashboardArticle }) {
   const date = article.publishedAt ?? article.createdAt;
@@ -57,27 +55,12 @@ export function ArticleCard({ article }: { article: DashboardArticle }) {
       )}
 
       <div className="mt-auto pt-4">
-        <div className="flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
-          <time dateTime={date.toISOString()} className="text-sm text-zinc-500">
+        <div className="flex items-start justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <time dateTime={date.toISOString()} className="py-1.5 text-sm text-zinc-500">
             {dateFormat.format(date)}
           </time>
 
-          {article.notionPageUrl ? (
-            <a
-              href={article.notionPageUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"
-            >
-              <span aria-hidden="true">✓</span> 저장됨
-              <span className="sr-only"> (Notion에서 열기, 새 창)</span>
-            </a>
-          ) : (
-            // Notion 저장 기능은 아직 연결 전이다.
-            <button type="button" disabled title="준비 중입니다" className={secondaryButton}>
-              Notion 저장
-            </button>
-          )}
+          <SaveNewsButton articleId={article.id} notionPageUrl={article.notionPageUrl} />
         </div>
       </div>
     </article>

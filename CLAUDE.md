@@ -62,5 +62,6 @@ No test framework is set up yet.
   - `CLERK_SECRET_KEY`
   - `DATABASE_URL`
   - `ANTHROPIC_API_KEY`
-  - the Notion token and target database ID
+  - `NOTION_DATABASE_ID` (the database itself, not the page holding it)
+  - `NOTION_MCP_URL` and `NOTION_MCP_AUTH_TOKEN`: the public HTTPS `/mcp` address of the self-hosted `@notionhq/notion-mcp-server` and its bearer token. `NOTION_API_TOKEN` (the integration token) is only used by that server.
 - The Little White Lies and Letterboxd RSS URLs in the PRD are guesses. Check them before relying on them.

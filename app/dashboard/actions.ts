@@ -2,6 +2,7 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { refresh } from "next/cache";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { articles, categories } from "@/db/schema";
 import { isAiConfigured } from "@/lib/ai/client";
@@ -10,6 +11,11 @@ import {
   reclassifyUncategorized as runReclassify,
 } from "@/lib/ai/process-pending";
 import { fetchFeed, type FeedArticle } from "@/lib/feeds/fetch-feed";
+import {
+  isNotionConfigured,
+  NotionSaveError,
+  saveArticleToNotion,
+} from "@/lib/notion/save-article";
 import {
   FEED_SOURCES,
   FETCH_WINDOW_MS,
@@ -227,4 +233,88 @@ export async function reclassifyUncategorized(): Promise<ReclassifyState> {
       finishedAt: Date.now(),
     };
   }
+}
+
+export type SaveToNotionState = {
+  ok: boolean;
+  error?: string;
+  // 저장된 Notion 페이지 주소
+  notionPageUrl?: string;
+  finishedAt?: number;
+};
+
+export async function saveToNotion(articleId: number): Promise<SaveToNotionState> {
+  const { userId } = await auth();
+  if (!userId) {
+    return { ok: false, error: "로그인이 필요합니다." };
+  }
+  if (!isNotionConfigured()) {
+    return {
+      ok: false,
+      error: "Notion 저장 설정이 없어 저장할 수 없어요.",
+      finishedAt: Date.now(),
+    };
+  }
+
+  const [article] = await db
+    .select({
+      source: articles.source,
+      originalTitle: articles.originalTitle,
+      originalSummary: articles.originalSummary,
+      originalUrl: articles.originalUrl,
+      titleKo: articles.titleKo,
+      summaryKo: articles.summaryKo,
+      publishedAt: articles.publishedAt,
+      notionPageUrl: articles.notionPageUrl,
+      categoryName: categories.name,
+    })
+    .from(articles)
+    .leftJoin(categories, eq(articles.categoryId, categories.id))
+    .where(eq(articles.id, articleId));
+
+  if (!article) {
+    return { ok: false, error: "기사를 찾을 수 없어요.", finishedAt: Date.now() };
+  }
+  // 이미 저장된 기사는 다시 저장하지 않는다.
+  if (article.notionPageUrl) {
+    refresh();
+    return { ok: true, notionPageUrl: article.notionPageUrl, finishedAt: Date.now() };
+  }
+
+  let notionPageUrl: string;
+  try {
+    notionPageUrl = await saveArticleToNotion({
+      // 아직 번역하지 않은 기사는 원문 제목과 소개글을 저장한다.
+      title: article.titleKo ?? article.originalTitle,
+      summary: article.summaryKo ?? article.originalSummary,
+      categoryName: article.categoryName,
+      source: article.source,
+      publishedAt: article.publishedAt,
+      originalUrl: article.originalUrl,
+    });
+  } catch (error) {
+    console.error("Notion 저장 실패", error);
+    return {
+      ok: false,
+      error:
+        error instanceof NotionSaveError
+          ? "Notion에 저장하지 못했어요. Notion 데이터베이스 설정을 확인하세요."
+          : "Notion에 저장하지 못했어요. 잠시 후 다시 시도하세요.",
+      finishedAt: Date.now(),
+    };
+  }
+
+  // 그 사이 다른 요청이 먼저 저장했으면 먼저 저장된 주소를 남긴다.
+  const [updated] = await db
+    .update(articles)
+    .set({ notionPageUrl })
+    .where(and(eq(articles.id, articleId), isNull(articles.notionPageUrl)))
+    .returning({ notionPageUrl: articles.notionPageUrl });
+
+  refresh();
+  return {
+    ok: true,
+    notionPageUrl: updated?.notionPageUrl ?? notionPageUrl,
+    finishedAt: Date.now(),
+  };
 }

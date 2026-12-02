@@ -8,7 +8,7 @@
 - **조용한 바탕, 한 가지 강조색.** 바탕과 카드는 무채색으로 두고, 강조색(인디고)은 주요 버튼·선택된 칩·링크에만 쓴다.
 - **일관된 모양.** 모서리, 테두리, 그림자 규칙을 아래 토큰대로 통일한다.
 - **라이트·다크 모드 모두 지원.** 모든 색 클래스에는 `dark:` 짝을 함께 쓴다.
-- **UI 문구는 한국어.** 버튼 이름은 동사로 끝낸다 (예: '뉴스 가져오기', 'Notion 저장').
+- **UI 문구는 한국어.** 버튼 이름은 동사로 끝낸다 (예: '뉴스 가져오기', '뉴스 저장').
 
 ## 2. 디자인 토큰
 
@@ -120,7 +120,7 @@
 | 종류 | 용도 | 클래스 |
 | --- | --- | --- |
 | 기본 | 뉴스 가져오기, 저장, 추가 | `inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400` |
-| 보조 | Notion 저장, 미분류 다시 분류, 취소 | `inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800` |
+| 보조 | 뉴스 저장, 미분류 다시 분류, 취소 | `inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800` |
 | 텍스트 | 수정, 삭제 | `text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100` (삭제는 `hover:text-red-600`) |
 
 - 처리 중에는 버튼을 `disabled`로 바꾸고 문구를 바꾼다 (예: '뉴스 가져오는 중…'). 앞에 `size-4 animate-spin` 스피너를 둔다.
@@ -138,7 +138,7 @@
 │ 지고 네 줄을 넘으면 말줄임표로…    │
 │                               │
 │ ───────────────────────────── │
-│ 2026. 11. 30.     [ Notion 저장 ] │  ← 날짜 + 동작
+│ 2026. 11. 30.     [  뉴스 저장  ] │  ← 날짜 + 동작
 └───────────────────────────────┘
 ```
 
@@ -146,10 +146,10 @@
 - 윗줄: `flex items-center justify-between gap-2` — 카테고리 배지(§4.5) + 출처 `text-sm text-zinc-500`
 - 제목: `mt-3 text-lg font-semibold leading-snug line-clamp-2`. 원문 링크(`<a target="_blank" rel="noopener noreferrer">`)로 감싸고 `hover:text-indigo-600 dark:hover:text-indigo-400`
 - 요약: `mt-2 text-[15px] leading-relaxed text-zinc-600 line-clamp-4 dark:text-zinc-400`
-- 아랫줄: `mt-auto pt-4` 안에 `flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800` — 카드 높이가 달라도 아랫줄이 바닥에 붙는다.
-- 날짜: `<time>`에 `text-sm text-zinc-500`, `ko-KR` 형식 (`2026. 11. 30.`)
-- Notion 버튼 상태:
-  - 저장 전: 보조 버튼 'Notion 저장'
+- 아랫줄: `mt-auto pt-4` 안에 `flex items-start justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800` — 카드 높이가 달라도 아랫줄이 바닥에 붙는다.
+- 날짜: `<time>`에 `text-sm text-zinc-500`, `ko-KR` 형식 (`2026. 11. 30.`). 버튼 높이에 맞춰 `py-1.5`를 준다 (저장 오류 문구가 버튼 아래에 붙어도 날짜가 위에 맞춰진다).
+- 뉴스 저장 버튼 상태 (저장 위치는 Notion):
+  - 저장 전: 보조 버튼 '뉴스 저장'
   - 저장 중: 비활성 + '저장 중…'
   - 저장됨: `inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400` 배지 '✓ 저장됨'. `notionPageUrl`로 가는 링크로 만든다.
 
