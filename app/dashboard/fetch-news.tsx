@@ -42,7 +42,7 @@ export function FetchNewsButton() {
         className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400"
       >
         {pending && <Spinner />}
-        {pending ? "뉴스 가져오는 중…" : "뉴스 가져오기"}
+        {pending ? "뉴스 가져와 번역하는 중…" : "뉴스 가져오기"}
       </button>
     </form>
   );
@@ -55,7 +55,7 @@ export function FetchNewsStatus() {
   return (
     <div aria-live="polite">
       {pending ? (
-        <p className="sr-only">뉴스 가져오는 중…</p>
+        <p className="sr-only">뉴스 가져와 번역하는 중…</p>
       ) : state ? (
         <StatusMessage key={state.finishedAt} state={state} />
       ) : null}
@@ -82,6 +82,19 @@ function StatusMessage({ state }: { state: FetchNewsState }) {
         </p>
       ) : (
         <p className="text-sm text-zinc-500">새로 올라온 뉴스가 없어요</p>
+      )}
+      {!state.added && state.translated ? (
+        <p className="text-sm text-emerald-700 dark:text-emerald-400">
+          지난번에 번역하지 못한 뉴스 {state.translated}개를 번역했어요
+        </p>
+      ) : null}
+      {state.translateFailed ? (
+        <ErrorBox>
+          뉴스 {state.translateFailed}개는 번역하지 못해 원문으로 표시돼요. 다음에 가져올 때 다시 시도해요.
+        </ErrorBox>
+      ) : null}
+      {state.aiDisabled && (
+        <ErrorBox>번역 설정(ANTHROPIC_API_KEY)이 없어 원문으로 표시돼요.</ErrorBox>
       )}
       {failed.length > 0 && (
         <ErrorBox>

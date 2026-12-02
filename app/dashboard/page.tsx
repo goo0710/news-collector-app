@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AddCategoryButton } from "./add-category-button";
 import { ArticleCard } from "./article-card";
 import { FetchNewsButton, FetchNewsProvider, FetchNewsStatus } from "./fetch-news";
+import { ReclassifyButton } from "./reclassify-button";
 import {
   getArticles,
   getCategories,
@@ -78,6 +79,10 @@ async function DashboardContent({
           미분류
         </CategoryChip>
         <AddCategoryButton />
+        {/* /categories 페이지가 생기면 그쪽 머리로 옮긴다 (ui.md). */}
+        <div className="ml-auto">
+          <ReclassifyButton />
+        </div>
       </nav>
 
       {articleList.length > 0 ? (

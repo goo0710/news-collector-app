@@ -4,6 +4,11 @@ import { auth } from "@clerk/nextjs/server";
 import { refresh } from "next/cache";
 import { db } from "@/db";
 import { articles, categories } from "@/db/schema";
+import { isAiConfigured } from "@/lib/ai/client";
+import {
+  processPendingArticles,
+  reclassifyUncategorized as runReclassify,
+} from "@/lib/ai/process-pending";
 import { fetchFeed, type FeedArticle } from "@/lib/feeds/fetch-feed";
 import {
   FEED_SOURCES,
@@ -70,6 +75,12 @@ export type FetchNewsState = {
   added?: number;
   // 가져오지 못한 사이트 이름
   failedSources?: string[];
+  // Claude로 번역·요약·분류한 기사 수
+  translated?: number;
+  // 번역하지 못해 다음에 다시 시도할 기사 수
+  translateFailed?: number;
+  // ANTHROPIC_API_KEY가 없어 번역을 건너뛰었는지
+  aiDisabled?: boolean;
   // 실행할 때마다 바뀌어 같은 결과가 반복돼도 안내를 다시 보여줄 수 있게 한다.
   finishedAt?: number;
 };
@@ -80,10 +91,13 @@ export async function fetchNews(): Promise<FetchNewsState> {
     return { ok: false, error: "로그인이 필요합니다." };
   }
 
-  const since = new Date(Date.now() - FETCH_WINDOW_MS);
+  const now = Date.now();
   const results = await Promise.allSettled(
     FEED_SOURCES.map((source) =>
-      fetchFeed(source, { since, limit: MAX_ITEMS_PER_SOURCE }),
+      fetchFeed(source, {
+        since: new Date(now - (source.windowMs ?? FETCH_WINDOW_MS)),
+        limit: MAX_ITEMS_PER_SOURCE,
+      }),
     ),
   );
 
@@ -130,6 +144,87 @@ export async function fetchNews(): Promise<FetchNewsState> {
     }
   }
 
-  if (added > 0) refresh();
-  return { ok: true, added, failedSources, finishedAt: Date.now() };
+  // 새 기사와 예전에 번역하지 못한 기사를 함께 처리한다.
+  let translated = 0;
+  let translateFailed = 0;
+  const aiDisabled = !isAiConfigured();
+  if (!aiDisabled) {
+    try {
+      const result = await processPendingArticles({
+        limit: MAX_ITEMS_PER_SOURCE * FEED_SOURCES.length,
+      });
+      translated = result.processed;
+      translateFailed = result.failed;
+    } catch (error) {
+      // 기사 저장은 끝났으므로 번역 실패만 알린다.
+      console.error("기사 번역 처리 실패", error);
+      translateFailed = added;
+    }
+  }
+
+  if (added > 0 || translated > 0) refresh();
+  return {
+    ok: true,
+    added,
+    failedSources,
+    translated,
+    translateFailed,
+    aiDisabled,
+    finishedAt: Date.now(),
+  };
+}
+
+export type ReclassifyState = {
+  ok: boolean;
+  error?: string;
+  // 확인한 미분류 기사 수
+  checked?: number;
+  // 카테고리가 정해진 기사 수
+  classified?: number;
+  // 분류하지 못한 기사 수
+  failed?: number;
+  finishedAt?: number;
+};
+
+// 한 번에 다시 분류할 최대 기사 수
+const RECLASSIFY_LIMIT = 50;
+
+export async function reclassifyUncategorized(): Promise<ReclassifyState> {
+  const { userId } = await auth();
+  if (!userId) {
+    return { ok: false, error: "로그인이 필요합니다." };
+  }
+  if (!isAiConfigured()) {
+    return {
+      ok: false,
+      error: "번역 설정(ANTHROPIC_API_KEY)이 없어 분류할 수 없어요.",
+      finishedAt: Date.now(),
+    };
+  }
+
+  try {
+    const result = await runReclassify({ limit: RECLASSIFY_LIMIT });
+    if (result.noCategories) {
+      return {
+        ok: false,
+        error: "카테고리가 없어요. 먼저 카테고리를 추가하세요.",
+        finishedAt: Date.now(),
+      };
+    }
+    if (result.classified > 0) refresh();
+    return {
+      ok: true,
+      checked: result.checked,
+      classified: result.classified,
+      failed: result.failed,
+      finishedAt: Date.now(),
+    };
+  } catch (error) {
+    console.error("미분류 다시 분류 실패", error);
+    return {
+      ok: false,
+      error: "다시 분류하지 못했습니다. 잠시 후 다시 시도하세요.",
+      finishedAt: Date.now(),
+    };
+  }
 }
