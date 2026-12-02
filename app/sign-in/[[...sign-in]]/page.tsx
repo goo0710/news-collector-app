@@ -6,7 +6,8 @@ export const metadata: Metadata = {
   title: "로그인 | 해외 영화 뉴스",
 };
 
-const AFTER_SIGN_IN_URL = "/";
+// 로그인·회원가입 뒤 바로 뉴스 목록으로 보낸다.
+const AFTER_SIGN_IN_URL = "/dashboard";
 
 export default function SignInPage() {
   return (

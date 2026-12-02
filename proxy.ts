@@ -7,10 +7,10 @@ const isPublicRoute = (request: NextRequest) =>
 
 export default clerkMiddleware(async (auth, request) => {
   if (isPublicRoute(request)) {
-    // 이미 로그인한 사용자가 /sign-in 에 오면 홈으로 보낸다.
+    // 이미 로그인한 사용자가 /sign-in 에 오면 뉴스 목록으로 보낸다.
     const { userId } = await auth();
     if (userId) {
-      return NextResponse.redirect(new URL("/", request.url));
+      return NextResponse.redirect(new URL("/dashboard", request.url));
     }
     return;
   }
