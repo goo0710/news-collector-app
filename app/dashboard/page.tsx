@@ -9,11 +9,15 @@ import { ReclassifyButton } from "./reclassify-button";
 import {
   getArticles,
   getCategories,
+  getTotalArticleCount,
   PAGE_SIZE,
   parseCategoryFilter,
   parsePage,
   type CategoryFilter,
 } from "./data";
+
+// 1,234처럼 천 단위로 끊어 보여준다.
+const countFormat = new Intl.NumberFormat("ko-KR");
 
 export const metadata: Metadata = {
   title: "대시보드 | 해외 영화 뉴스",
@@ -38,9 +42,10 @@ async function DashboardContent({
   const params = await searchParams;
   const filter = parseCategoryFilter(params.category);
   const page = parsePage(params.page);
-  const [categoryList, { items: articleList, total }] = await Promise.all([
+  const [categoryList, { items: articleList, total }, totalAll] = await Promise.all([
     getCategories(),
     getArticles(filter, page),
+    getTotalArticleCount(),
   ]);
 
   // 없는 페이지를 요청하면 마지막 페이지로 보낸다.
@@ -55,7 +60,17 @@ async function DashboardContent({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">오늘의 영화 뉴스</h1>
-            <p className="mt-1 text-sm text-zinc-500">기사 {total}개</p>
+            <p className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                총 {countFormat.format(totalAll)}개의 뉴스
+              </span>
+              {/* 카테고리를 고르면 그 카테고리의 기사 수도 함께 보여준다. */}
+              {filter !== "all" && (
+                <span className="text-sm text-zinc-500">
+                  이 중 {countFormat.format(total)}개
+                </span>
+              )}
+            </p>
           </div>
           <FetchNewsButton />
         </div>
@@ -252,7 +267,10 @@ function EmptyState({ filter }: { filter: CategoryFilter }) {
 function DashboardSkeleton() {
   return (
     <div aria-busy="true" aria-label="불러오는 중" className="flex flex-col gap-6">
-      <div className="h-8 w-48 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+      <div className="flex flex-col gap-2">
+        <div className="h-8 w-48 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+        <div className="h-7 w-28 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-800" />
+      </div>
       <div className="flex gap-2">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="h-8 w-16 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-800" />

@@ -20,6 +20,11 @@ export async function getCategories() {
     .orderBy(asc(categories.name));
 }
 
+// 카테고리 필터와 상관없이 지금까지 수집한 전체 기사 수
+export async function getTotalArticleCount() {
+  return db.$count(articles);
+}
+
 export const PAGE_SIZE = 9;
 
 // 1 이상의 정수가 아니면 1페이지로 본다.
