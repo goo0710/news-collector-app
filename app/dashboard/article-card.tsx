@@ -1,4 +1,5 @@
 import type { DashboardArticle } from "./data";
+import { DeleteNewsButton } from "./delete-news-button";
 import { SaveNewsButton } from "./save-news-button";
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", {
@@ -17,17 +18,20 @@ export function ArticleCard({ article }: { article: DashboardArticle }) {
 
   return (
     <article className="flex flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="flex items-center justify-between gap-2">
-        {article.categoryName ? (
-          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-            {article.categoryName}
-          </span>
-        ) : (
-          <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-            미분류
-          </span>
-        )}
-        <span className="truncate text-sm text-zinc-500">{article.source}</span>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-2 py-0.5">
+          {article.categoryName ? (
+            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+              {article.categoryName}
+            </span>
+          ) : (
+            <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+              미분류
+            </span>
+          )}
+          <span className="truncate text-sm text-zinc-500">{article.source}</span>
+        </div>
+        <DeleteNewsButton articleId={article.id} title={title} />
       </div>
 
       <h2

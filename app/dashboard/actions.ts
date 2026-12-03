@@ -235,6 +235,34 @@ export async function reclassifyUncategorized(): Promise<ReclassifyState> {
   }
 }
 
+export type DeleteArticleState = {
+  ok: boolean;
+  error?: string;
+  finishedAt?: number;
+};
+
+export async function deleteArticle(articleId: number): Promise<DeleteArticleState> {
+  const { userId } = await auth();
+  if (!userId) {
+    return { ok: false, error: "로그인이 필요합니다." };
+  }
+
+  try {
+    // 이미 지워진 기사여도 결과는 같으므로 성공으로 본다.
+    await db.delete(articles).where(eq(articles.id, articleId));
+  } catch (error) {
+    console.error("기사 삭제 실패", error);
+    return {
+      ok: false,
+      error: "뉴스를 삭제하지 못했어요. 잠시 후 다시 시도하세요.",
+      finishedAt: Date.now(),
+    };
+  }
+
+  refresh();
+  return { ok: true, finishedAt: Date.now() };
+}
+
 export type SaveToNotionState = {
   ok: boolean;
   error?: string;
