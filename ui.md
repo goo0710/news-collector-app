@@ -21,7 +21,7 @@
 | 테두리 | `border-zinc-200` | `dark:border-zinc-800` |
 | 본문 글자 | `text-zinc-900` | `dark:text-zinc-100` |
 | 보조 글자 (요약) | `text-zinc-600` | `dark:text-zinc-400` |
-| 흐린 글자 (출처·날짜) | `text-zinc-500` | `dark:text-zinc-500` |
+| 흐린 글자 (날짜·개수) | `text-zinc-500` | `dark:text-zinc-400` (zinc-500은 zinc-900 위에서 대비가 4.5:1에 못 미친다) |
 | 강조색 | `bg-indigo-600` / `text-indigo-600` | `dark:bg-indigo-500` / `dark:text-indigo-400` |
 | 성공 ('저장됨') | `text-emerald-700 bg-emerald-50` | `dark:text-emerald-400 dark:bg-emerald-950` |
 | 오류 | `text-red-600` | `dark:text-red-400` |
@@ -36,9 +36,9 @@
 | 용도 | 클래스 |
 | --- | --- |
 | 페이지 제목 | `text-2xl font-bold tracking-tight` |
-| 카드 제목 | `text-lg font-semibold leading-snug` |
-| 카드 요약 | `text-[15px] leading-relaxed` |
-| 메타 정보 (출처·날짜) | `text-sm` |
+| 카드 제목 | `text-lg font-semibold leading-snug tracking-tight` |
+| 카드 요약 | `text-[15px] leading-7` |
+| 카드 메타 정보 (출처·날짜) | `text-[13px] leading-5`, 출처는 `font-semibold` |
 | 칩·배지 | `text-sm font-medium` / `text-xs font-medium` |
 
 ### 2.3 간격·모양
@@ -48,6 +48,7 @@
 - 모서리: 카드 `rounded-xl`, 버튼·입력 `rounded-lg`, 칩·배지 `rounded-full`
 - 그림자: 카드 기본 `shadow-sm`, 호버 시 `hover:shadow-md`. 그 밖에는 그림자를 쓰지 않는다.
 - 포커스: 누를 수 있는 모든 요소에 `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500`
+- 대시보드의 공통 버튼·포커스 클래스는 `app/dashboard/ui-classes.ts`(`primaryButton`, `secondaryButton`, `focusRing`)에서 가져다 쓴다.
 
 ## 3. 화면 구성
 
@@ -73,9 +74,9 @@
 ```
 ┌────────────────────────────────────────────────────┐
 │ 오늘의 영화 뉴스                       [ 뉴스 가져오기 ] │  ← 페이지 머리
-│ 기사 24개                                            │
+│ (총 24개의 뉴스)                                      │
 │                                                    │
-│ (전체) (배우) (감독) (영화제) (미분류)  (+ 카테고리 추가)  │  ← 카테고리 바
+│ (전체 24) (배우 5) (감독 3) (미분류 2) (+ 카테고리 추가) │  ← 카테고리 바
 │                                                    │
 │ ┌──────────┐ ┌──────────┐ ┌──────────┐             │
 │ │  카드     │ │  카드     │ │  카드     │             │  ← 카드 그리드
@@ -86,7 +87,7 @@
 **페이지 머리**
 
 - 감싸는 요소: `flex flex-wrap items-end justify-between gap-4`
-- 제목 아래에 기사 수를 `text-sm text-zinc-500`로 보여준다.
+- 제목 아래에 전체 기사 수 배지 '총 N개의 뉴스'를 둔다: `rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium tabular-nums text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300`. 카테고리 필터와 상관없이 전체 개수다.
 - 오른쪽에 '뉴스 가져오기' 기본 버튼 (§4.1).
 
 **카테고리 바** — 카드 목록 바로 위에 둔다.
@@ -95,7 +96,7 @@
 - 감싸는 요소: `flex flex-wrap items-center gap-2`. 화면이 좁으면 다음 줄로 넘어간다.
 - 칩 스타일은 §4.3, 추가 버튼 스타일은 §4.4를 따른다.
 - 선택 상태는 URL 검색 파라미터(`?category=<id>`, `?category=none`)로 관리해 새로 고침·공유해도 유지되게 한다.
-- 칩 옆에 해당 개수를 붙일 수 있다: `배우 <span class="text-zinc-400">12</span>`
+- 칩마다 기사 수를 붙인다: `배우 <span class="tabular-nums text-zinc-500 dark:text-zinc-400">12</span>`. 선택된 칩에서는 `text-zinc-400 dark:text-zinc-500`. 스크린 리더용으로 숫자 뒤에 `sr-only` '개'를 둔다.
 
 **카드 그리드**
 
@@ -129,29 +130,35 @@
 
 ```
 ┌───────────────────────────────┐
-│ [배우]                 IndieWire │  ← 배지 + 출처
+│ IndieWire  2026. 11. 30.    ✕ │  ← 출처·날짜 (어디서·언제) + 삭제
 │                               │
-│ 한국어 번역 제목이 여기에 두 줄까지  │  ← 제목 (원문 링크)
+│ 한국어 번역 제목이 여기에 세 줄까지  │  ← 제목 (카드 전체가 원문 링크)
 │ 표시됩니다                       │
 │                               │
 │ 3~4줄 한국어 요약. 요약 문장이 이어 │  ← 요약
 │ 지고 네 줄을 넘으면 말줄임표로…    │
 │                               │
 │ ───────────────────────────── │
-│ 2026. 11. 30.     [  뉴스 저장  ] │  ← 날짜 + 동작
+│ [배우]             [  뉴스 저장  ] │  ← 분류 + 동작
 └───────────────────────────────┘
 ```
 
-- 카드: `flex flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900`
-- 윗줄: `flex items-center justify-between gap-2` — 카테고리 배지(§4.5) + 출처 `text-sm text-zinc-500`
-- 제목: `mt-3 text-lg font-semibold leading-snug line-clamp-2`. 원문 링크(`<a target="_blank" rel="noopener noreferrer">`)로 감싸고 `hover:text-indigo-600 dark:hover:text-indigo-400`
-- 요약: `mt-2 text-[15px] leading-relaxed text-zinc-600 line-clamp-4 dark:text-zinc-400`
-- 아랫줄: `mt-auto pt-4` 안에 `flex items-start justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800` — 카드 높이가 달라도 아랫줄이 바닥에 붙는다.
-- 날짜: `<time>`에 `text-sm text-zinc-500`, `ko-KR` 형식 (`2026. 11. 30.`). 버튼 높이에 맞춰 `py-1.5`를 준다 (저장 오류 문구가 버튼 아래에 붙어도 날짜가 위에 맞춰진다).
+- 계층: 윗줄은 메타 정보(출처·날짜), 가운데는 읽을 내용(제목·요약), 아랫줄은 분류와 동작(카테고리 배지·저장). 같은 성격의 정보를 한 줄에 모은다.
+- 카드: `group relative flex flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900`
+- 호버: `transition duration-200 ease-out hover:border-zinc-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 dark:hover:border-zinc-700`. 제목은 `group-hover:text-indigo-700 dark:group-hover:text-indigo-300`로 함께 바뀐다. 움직임은 `motion-safe:`로 감싸 '동작 줄이기' 설정을 따른다.
+- 카드 전체가 원문 링크다. 제목 `<a>`에 `after:absolute after:inset-0 after:rounded-xl after:content-['']`를 줘 카드를 덮고, 삭제·저장 버튼은 `relative z-10`으로 그 위에 올린다.
+- 윗줄: `flex items-start justify-between gap-3`
+  - 메타: `text-[13px] leading-5` 안에 출처(`font-semibold text-zinc-800 dark:text-zinc-200`) + 날짜(`<time>`, `text-zinc-500 dark:text-zinc-400`, `ko-KR` 형식 `2026. 11. 30.`)
+  - 아직 번역되지 않은 기사는 날짜 뒤에 '번역 전' 표시: `rounded border border-zinc-200 px-1.5 text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400`
+  - 오른쪽 끝에 삭제 버튼(X 아이콘, `size-7 rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-red-600`). 누르면 확인 없이 바로 지운다.
+- 제목: `mt-3 line-clamp-3 text-lg font-semibold leading-snug tracking-tight text-zinc-900 dark:text-zinc-50`. 원문 링크(`<a target="_blank" rel="noopener noreferrer">`)로 감싼다.
+- 요약: `mt-3 line-clamp-4 text-[15px] leading-7 text-zinc-600 dark:text-zinc-400`
+- 아랫줄: `mt-auto pt-5` 안에 `flex items-start justify-between gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800` — 카드 높이가 달라도 아랫줄이 바닥에 붙는다.
+  - 카테고리 배지(§4.5)는 버튼 높이에 맞춰 `py-1.5` 안에 둔다 (저장 오류 문구가 버튼 아래에 붙어도 배지가 위에 맞춰진다).
 - 뉴스 저장 버튼 상태 (저장 위치는 Notion):
   - 저장 전: 보조 버튼 '뉴스 저장'
   - 저장 중: 비활성 + '저장 중…'
-  - 저장됨: `inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400` 배지 '✓ 저장됨'. `notionPageUrl`로 가는 링크로 만든다.
+  - 저장됨: `inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-400 dark:hover:bg-emerald-900` 배지 '✓ 저장됨'. `notionPageUrl`로 가는 링크로 만든다.
 
 ### 4.3 카테고리 칩
 
@@ -185,9 +192,9 @@
 
 | 상태 | 표시 |
 | --- | --- |
-| 기사 없음 | 그리드 자리에 `rounded-xl border border-dashed border-zinc-300 py-16 text-center` 상자: "아직 가져온 뉴스가 없어요" + '뉴스 가져오기' 버튼 |
-| 필터 결과 없음 | 같은 상자에 "이 카테고리에 해당하는 뉴스가 없어요" |
-| 불러오는 중 | 카드 모양 스켈레톤 6개: 카드 클래스 + 안쪽 `h-4 rounded bg-zinc-200 animate-pulse dark:bg-zinc-800` 줄들 (Suspense fallback) |
+| 기사 없음 | 그리드 자리에 `rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center` 상자: 필름 아이콘(`size-10 text-zinc-300`) + "아직 가져온 뉴스가 없어요"(`font-medium`) + 무엇을 가져오는지 한 줄(`text-sm text-zinc-500`) + '뉴스 가져오기' 버튼 |
+| 필터 결과 없음 | 같은 상자에 "이 카테고리에 해당하는 뉴스가 없어요" + '전체 뉴스 보기' 보조 버튼 |
+| 불러오는 중 | 카드와 같은 자리에 줄을 둔 스켈레톤 6개 (출처·날짜, 제목 2줄, 요약 3줄, 배지·버튼 아랫줄). 줄은 `rounded bg-zinc-200 animate-pulse dark:bg-zinc-800` (Suspense fallback) |
 | 뉴스 가져오기 완료 | 페이지 머리 아래 안내 줄: "새 뉴스 8개를 가져왔어요" (`text-sm text-emerald-700`) |
 | 오류 | `rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400` 상자에 무엇이 실패했는지와 다시 시도 방법 |
 

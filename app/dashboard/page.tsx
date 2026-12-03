@@ -6,10 +6,11 @@ import { AddCategoryButton } from "./add-category-button";
 import { ArticleCard } from "./article-card";
 import { FetchNewsButton, FetchNewsProvider, FetchNewsStatus } from "./fetch-news";
 import { ReclassifyButton } from "./reclassify-button";
+import { focusRing, secondaryButton } from "./ui-classes";
 import {
   getArticles,
   getCategories,
-  getTotalArticleCount,
+  getArticleCounts,
   PAGE_SIZE,
   parseCategoryFilter,
   parsePage,
@@ -42,10 +43,10 @@ async function DashboardContent({
   const params = await searchParams;
   const filter = parseCategoryFilter(params.category);
   const page = parsePage(params.page);
-  const [categoryList, { items: articleList, total }, totalAll] = await Promise.all([
+  const [categoryList, { items: articleList, total }, counts] = await Promise.all([
     getCategories(),
     getArticles(filter, page),
-    getTotalArticleCount(),
+    getArticleCounts(),
   ]);
 
   // 없는 페이지를 요청하면 마지막 페이지로 보낸다.
@@ -60,16 +61,10 @@ async function DashboardContent({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">오늘의 영화 뉴스</h1>
-            <p className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                총 {countFormat.format(totalAll)}개의 뉴스
+            <p className="mt-2">
+              <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium tabular-nums text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                총 {countFormat.format(counts.total)}개의 뉴스
               </span>
-              {/* 카테고리를 고르면 그 카테고리의 기사 수도 함께 보여준다. */}
-              {filter !== "all" && (
-                <span className="text-sm text-zinc-500">
-                  이 중 {countFormat.format(total)}개
-                </span>
-              )}
             </p>
           </div>
           <FetchNewsButton />
@@ -78,7 +73,7 @@ async function DashboardContent({
       </div>
 
       <nav aria-label="카테고리" className="flex flex-wrap items-center gap-2">
-        <CategoryChip href={dashboardHref("all")} active={filter === "all"}>
+        <CategoryChip href={dashboardHref("all")} active={filter === "all"} count={counts.total}>
           전체
         </CategoryChip>
         {categoryList.map((category) => (
@@ -86,11 +81,16 @@ async function DashboardContent({
             key={category.id}
             href={dashboardHref(category.id)}
             active={filter === category.id}
+            count={category.count}
           >
             {category.name}
           </CategoryChip>
         ))}
-        <CategoryChip href={dashboardHref("none")} active={filter === "none"}>
+        <CategoryChip
+          href={dashboardHref("none")}
+          active={filter === "none"}
+          count={counts.uncategorized}
+        >
           미분류
         </CategoryChip>
         <AddCategoryButton />
@@ -228,65 +228,102 @@ function Pagination({
 function CategoryChip({
   href,
   active,
+  count,
   children,
 }: {
   href: string;
   active: boolean;
+  count: number;
   children: React.ReactNode;
 }) {
-  const base =
-    "rounded-full border px-3.5 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
+  const base = `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium ${focusRing}`;
   const look = active
     ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
     : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800";
+  const countLook = active
+    ? "text-zinc-400 dark:text-zinc-500"
+    : "text-zinc-500 dark:text-zinc-400";
 
   return (
     <Link href={href} aria-current={active ? "page" : undefined} className={`${base} ${look}`}>
       {children}
+      <span className={`tabular-nums ${countLook}`}>
+        <span className="sr-only"> </span>
+        {countFormat.format(count)}
+        <span className="sr-only">개</span>
+      </span>
     </Link>
   );
 }
 
 function EmptyState({ filter }: { filter: CategoryFilter }) {
+  const isAll = filter === "all";
+
   return (
-    <div className="rounded-xl border border-dashed border-zinc-300 py-16 text-center dark:border-zinc-700">
-      <p className="text-zinc-600 dark:text-zinc-400">
-        {filter === "all"
-          ? "아직 가져온 뉴스가 없어요"
-          : "이 카테고리에 해당하는 뉴스가 없어요"}
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="size-10 text-zinc-300 dark:text-zinc-700"
+      >
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" />
+      </svg>
+      <p className="mt-4 font-medium text-zinc-900 dark:text-zinc-100">
+        {isAll ? "아직 가져온 뉴스가 없어요" : "이 카테고리에 해당하는 뉴스가 없어요"}
       </p>
-      {filter === "all" && (
-        <div className="mt-4 flex justify-center">
+      <p className="mt-1 text-sm text-zinc-500">
+        {isAll
+          ? "IndieWire, Letterboxd Journal, BFI의 최근 뉴스를 가져와 한국어로 번역해요."
+          : "다른 카테고리를 고르거나 전체 뉴스를 확인하세요."}
+      </p>
+      <div className="mt-6">
+        {isAll ? (
           <FetchNewsButton />
-        </div>
-      )}
+        ) : (
+          <Link href={dashboardHref("all")} className={secondaryButton}>
+            전체 뉴스 보기
+          </Link>
+        )}
+      </div>
     </div>
   );
 }
+
+const skeletonBar = "animate-pulse bg-zinc-200 dark:bg-zinc-800";
 
 function DashboardSkeleton() {
   return (
     <div aria-busy="true" aria-label="불러오는 중" className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <div className="h-8 w-48 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-7 w-28 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-800" />
+        <div className={`h-8 w-48 rounded ${skeletonBar}`} />
+        <div className={`h-7 w-28 rounded-full ${skeletonBar}`} />
       </div>
       <div className="flex gap-2">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-8 w-16 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-800" />
+          <div key={i} className={`h-8 w-20 rounded-full ${skeletonBar}`} />
         ))}
       </div>
+      {/* 실제 카드와 같은 자리에 배지·제목·요약·아랫줄을 둔다. */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
           <div
             key={i}
-            className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+            className="flex flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900"
           >
-            <div className="h-4 w-16 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-            <div className="h-5 w-full animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-            <div className="h-4 w-full animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-            <div className="h-4 w-full animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-            <div className="h-4 w-2/3 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+            <div className={`my-1 h-4 w-36 rounded ${skeletonBar}`} />
+            <div className={`mt-4 h-5 w-full rounded ${skeletonBar}`} />
+            <div className={`mt-2 h-5 w-3/4 rounded ${skeletonBar}`} />
+            <div className={`mt-5 h-4 w-full rounded ${skeletonBar}`} />
+            <div className={`mt-3 h-4 w-full rounded ${skeletonBar}`} />
+            <div className={`mt-3 h-4 w-2/3 rounded ${skeletonBar}`} />
+            <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-zinc-800">
+              <div className={`h-5 w-14 rounded-full ${skeletonBar}`} />
+              <div className={`h-8 w-20 rounded-lg ${skeletonBar}`} />
+            </div>
           </div>
         ))}
       </div>

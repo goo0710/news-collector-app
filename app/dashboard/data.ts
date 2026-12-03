@@ -13,16 +13,27 @@ export function parseCategoryFilter(value: unknown): CategoryFilter {
   return "all";
 }
 
+// 카테고리 칩에 붙일 기사 수를 함께 가져온다.
 export async function getCategories() {
   return db
-    .select({ id: categories.id, name: categories.name })
+    .select({
+      id: categories.id,
+      name: categories.name,
+      count: sql<number>`count(${articles.id})::int`,
+    })
     .from(categories)
+    .leftJoin(articles, eq(articles.categoryId, categories.id))
+    .groupBy(categories.id)
     .orderBy(asc(categories.name));
 }
 
-// 카테고리 필터와 상관없이 지금까지 수집한 전체 기사 수
-export async function getTotalArticleCount() {
-  return db.$count(articles);
+// 카테고리 필터와 상관없이 지금까지 수집한 전체 기사 수와 그중 미분류 기사 수
+export async function getArticleCounts() {
+  const [total, uncategorized] = await Promise.all([
+    db.$count(articles),
+    db.$count(articles, isNull(articles.categoryId)),
+  ]);
+  return { total, uncategorized };
 }
 
 export const PAGE_SIZE = 9;

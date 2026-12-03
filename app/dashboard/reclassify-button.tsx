@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { reclassifyUncategorized, type ReclassifyState } from "./actions";
+import { secondaryButton } from "./ui-classes";
 
 /** 미분류 기사를 현재 카테고리 목록으로 다시 분류하는 보조 버튼과 결과 안내. */
 export function ReclassifyButton() {
@@ -16,7 +17,7 @@ export function ReclassifyButton() {
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          className={secondaryButton}
         >
           {pending ? "분류하는 중…" : "미분류 다시 분류"}
         </button>

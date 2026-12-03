@@ -2,6 +2,7 @@
 
 import { createContext, useActionState, useContext } from "react";
 import { fetchNews, type FetchNewsState } from "./actions";
+import { primaryButton } from "./ui-classes";
 
 type FetchNewsContextValue = {
   state: FetchNewsState | null;
@@ -39,7 +40,7 @@ export function FetchNewsButton() {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+        className={primaryButton}
       >
         {pending && <Spinner />}
         {pending ? "뉴스 가져와 번역하는 중…" : "뉴스 가져오기"}

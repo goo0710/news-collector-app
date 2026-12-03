@@ -43,6 +43,10 @@ npx drizzle-kit migrate    # apply migrations (drizzle.config.ts reads .env.loca
 
 **Routes.**
 - `/dashboard` is the whole app today: news cards, category filter chips (`?category=<id>|none`), pagination (`?page=`), '뉴스 가져오기', '+ 카테고리 추가', '미분류 다시 분류'.
+  - Under the title, a '총 N개의 뉴스' badge counts every stored article, whatever the filter. Each category chip shows its own count. Both come from `getCategories` and `getArticleCounts` in `data.ts`.
+  - Each card has an X button in its top-right corner (`delete-news-button.tsx`, `deleteArticle` action). It deletes the row at once, with no confirmation, and does not touch a saved Notion page.
+  - The card title's link is stretched over the whole card (`after:absolute after:inset-0`), so a click anywhere opens the original article. Buttons inside a card must sit in a `relative z-10` wrapper or they become unclickable.
+  - Shared button and focus classes are in `app/dashboard/ui-classes.ts`.
 - `/categories` from the PRD (category edit/delete) is not built yet.
 
 **Dashboard code.**
@@ -51,7 +55,7 @@ npx drizzle-kit migrate    # apply migrations (drizzle.config.ts reads .env.loca
 - Client components drive them with `useActionState`. Most results carry a `finishedAt` timestamp, and the result message is keyed by it so a repeated identical result still re-announces. `createCategory` uses `createdId` instead, which tells the dialog when to close.
 
 **Data** (`db/schema.ts`, Neon over HTTP via `drizzle-orm/neon-http`).
-- `articles.originalUrl` is unique. Fetching inserts with `onConflictDoNothing`, which is the dedup.
+- `articles.originalUrl` is unique. Fetching inserts with `onConflictDoNothing`, which is the dedup. Deleting an article removes its row, so the next fetch re-inserts it while it is still inside its feed's time window.
 - `titleKo = null` means "not yet processed by Claude".
 - `categoryId = null` means '미분류'. The FK is `on delete set null`.
 - `notionPageUrl` set means the article is saved to Notion.
